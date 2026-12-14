@@ -1,7 +1,7 @@
 # Requisitos Funcionales - Proyecto Arkad
 
 ## Visión General
-Sistema SaaS multi-tenant para micro-PYMEs (tiendas de barrio, panaderías, cafeterías, licoreras, estaderos) que integra inventario, compras, cuentas acreditadas (fiados), facturación/finanzas y un Agente de IA operativo. El sistema debe cumplir con la Ley 1581 de 2012 (protección de datos personales en Colombia).
+Sistema SaaS multi-tenant para micro-PYMEs (tiendas de barrio, panaderías, cafeterías, licoreras, estaderos) que integra inventario, compras, facturación/finanzas y un Asistente de IA. El sistema debe cumplir con la Ley 1581 de 2012 (protección de datos personales en Colombia).
 
 ---
 
@@ -12,7 +12,7 @@ Sistema SaaS multi-tenant para micro-PYMEs (tiendas de barrio, panaderías, cafe
 - Al crear un Tenant, el sistema debe generar automáticamente un esquema aislado en PostgreSQL.
 - Login seguro con JWT (JSON Web Token) que incluya el `tenant_id` en el payload.
 - RBAC (Control de Acceso Basado en Roles) con tres roles definidos:
-  - **Super Admin SaaS**: Administración global de Tenants, activación manual y gestión temporal de suscripciones.
+  - **Admin SaaS**: Administración global de Tenants, activación manual y gestión temporal de suscripciones.
   - **Tenant Admin**: Dueño/administrador del comercio; personaliza motivo visual, gestiona inventario, compras, facturación, finanzas, cuentas acreditadas, empleados y opera el Agente de IA.
   - **Empleado / Cajero**: Operación diaria autorizada según permisos; el Agente de IA hereda estrictamente las restricciones de su rol.
 

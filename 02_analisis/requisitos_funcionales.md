@@ -50,12 +50,12 @@
 - **Descuento automático obligatorio** de stock en la sede correspondiente ante cualquier venta o cargo a cuenta acreditada.
 - Alertas de **stock mínimo** y detección de **sobrestock**.
 
-### `RF-07`: Gestión de Cuentas Acreditadas (Fiados)
+### `RF-07`: Gestión de Cuentas Acreditadas 
 - Asignación de **cupo/límite de crédito** configurable por cliente.
 - Cálculo automático en backend de **saldo actual**, abonos y antigüedad de deuda.
 - Alertas cuando un cliente supera el umbral configurado de cupo o entra en **mora**.
 - Registro de cargos ligados al inventario de la sede (descuento de stock) y abonos que generan ingreso automático en `RF-08`.
-- Vista consolidada de cartera ("quién debe").
+- Vista consolidada de cartera ("Cupos aprobados").
 
 ---
 

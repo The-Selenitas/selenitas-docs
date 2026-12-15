@@ -17,7 +17,7 @@
 Definir de forma concisa y verificable el alcance, los requisitos funcionales, los requisitos no funcionales, la arquitectura de enrutamiento dual IA/Backend y los casos borde del **MVP de Arkad**, como entrada directa para la **Fase 3 (Diseño)**.
 
 ### 1.2 Alcance del Producto
-**Arkad** es una plataforma web multi-tenant bajo modelo **SaaS (plan único)** para micro-PYMEs y comercios locales (tiendas de barrio, panaderías, cafeterías, licoreras y estaderos). Centraliza la gestión de **sedes e inventario por sede, compras a proveedores, cuentas acreditadas (fiados), facturación/registro financiero y un Agente Operativo de IA**, bajo cumplimiento de la **Ley 1581 de 2012**.
+**Arkad** es una plataforma web multi-tenant bajo modelo **SaaS (plan único)** para micro-PYMEs y comercios locales (tiendas de barrio, panaderías, cafeterías y licoreras). Centraliza la gestión de **sedes e inventario por sede, compras a proveedores, cuentas acreditadas (cupos aprobados), facturación/registro financiero y un Agente Operativo de IA**, bajo cumplimiento de la **Ley 1581 de 2012**.
 
 Su valor se mide en **horas operativas ahorradas** frente al control manual en libreta y en la precisión de sus recomendaciones financieras/comerciales.
 
@@ -78,7 +78,7 @@ Detalle completo en [requisitos_funcionales.md](./requisitos_funcionales.md) y t
 | **RF-04** | Ley 1581 (Privacidad) | Aviso de privacidad visible y registro auditable de autorización al crear cliente acreditado. | Alta (MVP) |
 | **RF-05** | Ley 1581 (ARCO) | Flujo ARCO ejecutado por `Tenant Admin` (consulta, actualización y supresión por anonimización de PII sin borrar historial financiero). | Alta (MVP) |
 | **RF-06** | Inventario por Sede | Gestión de productos por sede, compras a proveedores, descuento automático de stock ante ventas/fiados y alertas de mínimo/sobrestock. | Alta (MVP) |
-| **RF-07** | Cuentas Acreditadas | Cupos de crédito, cargos ligados a inventario de la sede, abonos con ingreso financiero, alertas de cupo/mora y vista "quién debe". | Alta (MVP) |
+| **RF-07** | Cuentas Acreditadas | Cupos de crédito, cargos ligados a inventario de la sede, abonos con ingreso financiero, alertas de cupo/mora y vista consolidada "Cupos aprobados". | Alta (MVP) |
 | **RF-08** | Facturación & Finanzas | Ventas (contado/crédito) y compras; cálculo en backend de ingresos, egresos, CxC, CxP, margen y alertas de vencimiento. | Alta (MVP) |
 | **RF-09** | Agente IA (Consultas) | Consultas operativas conectadas al usuario/tenant con anonimización de PII hacia el LLM. | Alta (MVP) |
 | **RF-10** | Agente IA (Acciones) | Ejecución de acciones vía *Tool Calling* invocando funciones de negocio del backend, con confirmación humana previa. | Alta (MVP) |

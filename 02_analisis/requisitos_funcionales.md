@@ -24,7 +24,7 @@
 - Activación y gestión manual temporal desde `Super Admin SaaS` en el MVP.
 
 ### `RF-03`: Personalización Visual por Motivo de Negocio
-- El `Tenant Admin` debe poder seleccionar un motivo/estilo visual predefinido acorde al giro de su comercio (cafetería, panadería, licorería, tienda general, estadero).
+- El `Tenant Admin` debe poder seleccionar un motivo/estilo visual predefinido acorde al giro de su comercio (cafetería, panadería, licorería, tienda general).
 
 ---
 

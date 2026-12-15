@@ -14,11 +14,11 @@
     - RENDIMIENTO Y OBSERVABILIDAD: Evita cuellos de botella obvios (como consultas N+1 o bloqueos innecesarios en el hilo principal) e instrumenta el código con logs estructurados y trazables (sin registrar datos sensibles).
   </principios>
    <control_versiones opcional="true">
-    <!-- Estándares de Git aplicados cuando el workspace sea un repositorio o se solicite gestionar cambios -->
-    - ESTRATEGIA DE RAMAS (TRUNK-BASED): Usa ramas de vida corta nacidas de `main` con prefijos estandarizados: `feat/`, `fix/`, `refactor/`, `docs/`, `test/`, `chore/`. Nunca hagas push directo a `main` sin revisión.
-    - CONVENTIONAL COMMITS: Redacta cada commit como `<tipo>(<alcance>): <descripción imperativa en minúsculas>` (ej. `feat(auth): añadir validación de token jwt`, `fix(api): corregir timeout en consulta de usuarios`).
-    - COMMITS ATÓMICOS: Agrupa cambios lógicos relacionados en un solo commit funcional; no mezcles refactorizaciones con nuevas funcionalidades en el mismo commit.
-    - VERSIONADO SEMÁNTICO (SEMVER): Usa el formato `MAJOR.MINOR.PATCH` para releases y tags, indicando explícitamente `BREAKING CHANGE:` en el cuerpo del commit cuando se rompa compatibilidad hacia atrás.
+    <!-- Estándares de Git alineados con 01_planificacion/workflow_estandares.md y DoD.md -->
+    - ESTRATEGIA DE RAMAS: GitFlow en `backend` y `frontend` (`main` producción, `develop` integración, `feature/`, `fix/` en develop, `release/`, `release-fix/`, `hotfix/`). GitHub Flow en `selenitas-docs` (`main` + ramas `docs/`, `contract/`, `adr/`). Prohibido commit/push directo a ramas protegidas; todo cambio entra por Pull Request con permiso/aprobación de par.
+    - CONVENTIONAL COMMITS (INGLÉS): `<type>(<scope>): <imperative description> [<id>]` (ej. `feat(auth): implement tenant login [hu-001]`, `fix(stock): validate min stock [bug-003]`).
+    - COMMITS ATÓMICOS Y TRAZABLES: Merge Commit obligatorio en PRs (sin squash/rebase) para preservar commits individuales de cada integrante; agrupa cambios lógicos relacionados sin mezclar refactorizaciones con nuevas funcionalidades.
+    - VERSIONADO SEMÁNTICO (SEMVER): `vMAJOR.MINOR.PATCH` gestionado en `main` mediante `semantic-release`, indicando `BREAKING CHANGE:` cuando se rompa compatibilidad.
   </control_versiones>
 
   <flujo_7_fases>

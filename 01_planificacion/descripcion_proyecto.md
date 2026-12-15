@@ -9,7 +9,7 @@
 ---
 
 ## 1. Resumen Ejecutivo y Propósito
-**Arkad** es una plataforma web multi-tenant bajo modelo **Software as a Service (SaaS)** diseñada para micro-PYMEs y comercios locales (tiendas de barrio, panaderías, cafeterías, licoreras y estaderos).
+**Arkad** es una plataforma web multi-tenant bajo modelo **Software as a Service (SaaS)** diseñada para micro-PYMEs y comercios locales (tiendas de barrio, panaderías, cafeterías, licoreras).
 
 Su propósito es eliminar el control manual de libreta y hojas dispersas, centralizando la gestión de **sedes, inventario por sede, compras, cuentas acreditadas (deudores), facturación y registro financiero**, asistida por un **Asistente Operativo de Inteligencia Artificial** conectado a la cuenta del comercio y gobernada bajo la **Ley 1581 de 2012** (protección de datos personales en Colombia).
 

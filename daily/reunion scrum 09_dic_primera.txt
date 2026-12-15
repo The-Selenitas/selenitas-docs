@@ -1,5 +1,5 @@
-nombre del grupo: 
+nombre del grupo: Pospuesto
 nombre del proyecto: Arkad
 lider del grupo: definido
 roles del equipo: definido
-MVP: definido
+MVP: "definido"

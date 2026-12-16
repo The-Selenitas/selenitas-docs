@@ -14,10 +14,10 @@
 - **Gestión y Comunicación:** **Trello** (tablero único: `Backlog → Ready → In Progress → Code Review → QA/Testing → Done`) + **Discord**.
 - **Trazabilidad de PBIs (IDs minúsculos):** Épicas `PB-xx` desglosadas en `hu-xxx` (historia), `en-xxx` (habilitador), `task-xxx` (técnica/investigación) y `bug-xxx` (defecto).
 - **Equipo (6 Full-Stack flexibles):**
-  - **Saeb:** Product Owner / Backend
+  - **Laura:** Product Owner (PO) / Backend
   - **Sebastian:** Scrum Master / Especialista IA
   - **Isaac:** Tech Lead / Backend / **2do responsable DevOps**
-  - **Laura:** Backend
+  - **Saeb:** Backend
   - **Emanuel:** Frontend
   - **Santiago:** QA / DevOps / Frontend
   - *Regla de equipo:* Sin autoaprobación de PRs; bloqueos comunicados de inmediato sin esperar al siguiente Daily.

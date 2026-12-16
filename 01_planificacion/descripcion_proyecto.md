@@ -62,6 +62,6 @@ Arkad supera el enfoque CRUD tradicional mediante cuatro pilares integrados:
 ---
 
 ## 5. Organización del Equipo y Entregables de Cierre
-- **Equipo (6 Full-Stack):** Saeb (PO/Back), Sebastian (SM/AI), Isaac (TL/Back/2do DevOps), Laura (Back), Emanuel (Front), Santiago (QA/DevOps/Front).
+- **Equipo (6 Full-Stack):** Laura (PO/Back), Sebastian (SM/AI), Isaac (TL/Back/2do DevOps), Saeb (Back), Emanuel (Front), Santiago (QA/DevOps/Front).
 - **Repositorios y Gestión:** Organización `The-Selenitas` (`frontend`, `backend`, `selenitas-docs`), Trello (tablero único) y Discord.
 - **Calidad y Entregables:** Definidos en [DoD.md](./DoD.md), [workflow_estandares.md](./workflow_estandares.md) y el [Enunciado](../Enunciado_Proyecto_Integrador_Ruta_Avanzada_2026_C5_BQA.pdf) (freeze de código 2 h antes de sustentaciones, URL pública en nube, Mockups, Documentos Técnicos PDF en español e inglés por separado, Pitch Comercial en inglés y Pitch Técnico en español).

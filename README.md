@@ -3,7 +3,7 @@
 Repositorio central de documentación viva (`project-docs`) para la organización **The-Selenitas**. Estructura los entregables por fases del **Ciclo de Vida de Desarrollo de Software (SDLC)** con criterios de salida claros y sin burocracia innecesaria (**KISS / DRY / YAGNI**).
 
 - **Organización GitHub:** `The-Selenitas` (`frontend`, `backend`, `selenitas-docs`)
-- **Equipo (6 Full-Stack):** Saeb (PO/Back), Sebastian (SM/AI), Isaac (TL/Back/2do DevOps), Laura (Back), Emanuel (Front), Santiago (QA/DevOps/Front)
+- **Equipo (6 Full-Stack):** Laura (PO/Back), Sebastian (SM/AI), Isaac (TL/Back/2do DevOps), Saeb (Back), Emanuel (Front), Santiago (QA/DevOps/Front)
 - **Plazo estimado:** 20 días *(días no laborables: 24, 25, 30, 31 de diciembre y 1 de enero)*
 - **Tablero y comunicación:** Trello + Discord
 

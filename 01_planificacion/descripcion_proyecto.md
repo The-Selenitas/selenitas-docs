@@ -29,10 +29,10 @@ Arkad supera el enfoque CRUD tradicional mediante cuatro pilares integrados:
    - **Prohibición estricta:** El LLM nunca realiza cálculos matemáticos ni evaluaciones lógicas de negocio; invoca funciones del **módulo único de lógica de negocio en el backend** (SOLID/DRY) con confirmación previa (*Human-in-the-Loop*).
    - Analiza patrones históricos para recomendar qué reabastecer, advertir sobrestock y alertar márgenes negativos o facturas vencidas.
 3. **Modelo SaaS de Plan Único y Motivos Visuales (`PB-02`, `PB-03`):**
-   - **Plan único** en el MVP, prueba gratuita de **3 días**, avisos de vencimiento y flujo de checkout simulado que deriva a enlace/QR externo.
+   - **Plan único** en el MVP, prueba gratuita de **3 días**, avisos de vencimiento de pago del servicio Arkad (**`<= 3` días** antes) y flujo de checkout simulado que deriva a enlace/QR externo.
    - Selección de motivos visuales predefinidos acordes al tipo de negocio.
 4. **Multi-Sede y Roles Internos Configurables (`daily_14_dic.md`):**
-   - Una empresa (Tenant) registra sus propias sedes (según cupo) con manejo independiente de inventario por sede y crea roles internos con permisos configurables para sus empleados.
+   - Una empresa (Tenant) registra sus propias sedes (cupo default **`3` sedes**, ajustable por `Super Admin SaaS`) con manejo independiente de inventario **y clientes acreditados propios por sede** (no compartidos entre sedes), y crea roles internos con permisos configurables para sus empleados.
 
 ---
 
@@ -54,7 +54,7 @@ Arkad supera el enfoque CRUD tradicional mediante cuatro pilares integrados:
 | --- | --- |
 | **Frontend** | **Next.js** (TypeScript estricto, modularidad por componentes, responsiva y validación de formularios). |
 | **Backend** | **NestJS** bajo **Layered Architecture** orientada a **SOLID** (`Controllers/DTOs` → `Services/Módulo Único de Negocio` → `Repositories/ORM` → `Infrastructure`), tipado estricto y manejo defensivo de errores. |
-| **Base de Datos y Multi-Tenancy** | **PostgreSQL (Supabase + TypeORM)** en minimo **3FN** con `synchronize: false` y migraciones versionadas. Estrategia multi-tenant a ratificar formalmente en **`ADR-001` (Fase 3)** antes de codificar (esquema por Tenant vs. `tenant_id` + RLS). |
+| **Base de Datos y Multi-Tenancy** | **PostgreSQL (Supabase + TypeORM)** en mínimo **3FN** con `synchronize: false` y migraciones versionadas. Estrategia multi-tenant definida como **`schema-per-tenant`** (esquemas separados por Tenant en una sola BD), a formalizar en **`ADR-001` (Fase 3)** antes de codificar. |
 | **Inteligencia Artificial y Resiliencia** | LLM en la nube con anonimización de PII antes del envío, *Tool Calling* sobre el módulo de negocio backend y **motor determinista de respaldo (`PB-12`)** si falla la API externa. |
 | **Gobernanza y Ley 1581 de 2012** | Aviso de privacidad visible, registro auditable de autorización al crear clientes acreditados y flujo ARCO operado por el `Tenant Admin` mediante **anonimización de PII** para preservar la integridad financiera. |
 | **Infraestructura** | Despliegue en nube pública (**1 EC2 de producción en AWS con Docker + Nginx TLS + Supabase**), siguiendo el alcance depurado en [workflow_estandares.md](./workflow_estandares.md). |

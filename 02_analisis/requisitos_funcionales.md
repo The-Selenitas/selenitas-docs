@@ -9,8 +9,8 @@
 ## Módulo 1: Tenants, Sedes, Autenticación y Personalización (`RF-01` a `RF-03`)
 
 ### `RF-01`: Registro de Tenant, Sedes y Roles Internos (RBAC)
-- El sistema debe permitir registrar/activar una empresa (`Tenant`) y administrar **múltiples sedes** por empresa según el cupo configurado.
-- Aislamiento multi-tenant estricto en PostgreSQL *(mecanismo definitivo a formalizar en `ADR-001` en Fase 3: esquema por Tenant vs. `tenant_id` + RLS)*.
+- El sistema debe permitir registrar/activar una empresa (`Tenant`) y administrar **múltiples sedes** por empresa según el cupo configurado (por defecto **`3` sedes por Tenant**, ajustable por `Super Admin SaaS`).
+- Aislamiento multi-tenant estricto en PostgreSQL mediante **`schema-per-tenant`** (esquemas separados por Tenant en una sola BD; detalles técnicos de `QueryRunner`/`search_path` y migraciones multi-esquema a formalizar en `ADR-001` en Fase 3).
 - Login seguro con JWT que incluya contexto de Tenant y permisos activos.
 - RBAC con tres niveles base:
   - **Super Admin SaaS:** Administración global de Tenants, cupos de sedes, activación manual y gestión de la suscripción única en el MVP.
@@ -19,7 +19,7 @@
 
 ### `RF-02`: Gestión de Suscripción SaaS (Plan Único)
 - El sistema gestionará la suscripción bajo un **plan único** en el MVP (`daily_14_dic.md`), eliminando la segmentación en múltiples planes.
-- Prueba gratuita de **3 días** al registrar un nuevo Tenant y avisos automáticos previos al vencimiento.
+- Prueba gratuita de **3 días** al registrar un nuevo Tenant y avisos automáticos previos al vencimiento de pago del servicio Arkad (**`<= 3` días** antes).
 - Flujo de checkout simulado en la aplicación que genera un enlace/QR externo hacia medios de pago (ej. Nequi, Bancolombia, PayPal).
 - Activación y gestión manual temporal desde `Super Admin SaaS` en el MVP.
 
@@ -47,15 +47,16 @@
 ### `RF-06`: Gestión de Productos, Sedes y Compras
 - Cada sede registrada por el Tenant mantiene su propio **manejo independiente de inventario** (`daily_14_dic.md`).
 - Alta, consulta y edición de productos por sede, y registro de compras a proveedores con afectación automática en `RF-08`.
-- **Descuento automático obligatorio** de stock en la sede correspondiente ante cualquier venta o cargo a cuenta acreditada.
-- Alertas de **stock mínimo** y detección de **sobrestock**.
+- **Descuento automático obligatorio** de stock en la sede correspondiente ante cualquier venta o cargo a cuenta acreditada (validando stock no negativo por sede).
+- Alertas de **stock mínimo** (umbral configurable por producto/sede) y detección de **sobrestock** (`>= 10x` respecto al stock mínimo).
 
 ### `RF-07`: Gestión de Cuentas Acreditadas 
+- Registro de clientes acreditados **vinculados a una sede específica** (`branch_id`, no compartidos entre sedes) dentro del esquema del Tenant.
 - Asignación de **cupo/límite de crédito** configurable por cliente.
 - Cálculo automático en backend de **saldo actual**, abonos y antigüedad de deuda.
-- Alertas cuando un cliente supera el umbral configurado de cupo o entra en **mora**.
-- Registro de cargos ligados al inventario de la sede (descuento de stock) y abonos que generan ingreso automático en `RF-08`.
-- Vista consolidada de cartera ("Cupos aprobados").
+- Alerta preventiva al alcanzar el **`80%`** del cupo aprobado, **bloqueo estricto al `100%`** (impide cargos que superen el cupo) y alerta de **mora** con umbral configurable entre **`>= 28`, `30` o `31` días**.
+- Registro de cargos ligados al inventario de la sede (descuento de stock) y abonos (`0 < abono <= saldo_actual`) que generan ingreso automático en `RF-08`.
+- Vista consolidada de cartera ("Cupos aprobados") por sede.
 
 ---
 
@@ -63,6 +64,7 @@
 
 ### `RF-08`: Registro de Facturas y Movimientos Financieros
 - Registrar **venta de contado** (impacto en inventario + ingreso), **venta a crédito/fiado** (cuenta acreditada + descuento de stock) y **compras/obligaciones con proveedores** (egreso o cuenta por pagar con alerta de vencimiento).
+- **Anulación sin borrado físico (solo ocultamiento):** Las facturas confirmadas nunca se eliminan físicamente (`DELETE` prohibido); al anularse cambian a estado `ANULADA`, se ocultan de la vista operativa normal, devuelven el stock a la sede y registran el contra-movimiento financiero/cartera.
 - Calcular automáticamente en backend: ingresos totales, egresos totales, cuentas por cobrar, cuentas por pagar y margen (+/-), junto con alertas de facturas vencidas.
 
 ---

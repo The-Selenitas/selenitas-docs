@@ -39,7 +39,7 @@ Su valor se mide en **horas operativas ahorradas** frente al control manual en l
 ### 2.1 Stack Tecnológico y Entorno
 - **Frontend:** Next.js (TypeScript `strict: true`).
 - **Backend:** NestJS (TypeScript `strict: true`, **Layered Architecture** + **SOLID**).
-- **Base de datos:** PostgreSQL (Supabase + TypeORM, normalizada **3FN**, `synchronize: false`). Estrategia multi-tenant a cerrar formalmente en **`ADR-001` (Fase 3)** antes de codificar.
+- **Base de datos:** PostgreSQL (Supabase + TypeORM, normalizada **3FN**, `synchronize: false`). Estrategia multi-tenant definida como **`schema-per-tenant`** (esquemas separados por Tenant en una sola BD), a formalizar en **`ADR-001` (Fase 3)** antes de codificar.
 - **Infraestructura:** 1 EC2 de producción en AWS (Docker Compose + Nginx TLS) + Supabase.
 
 ### 2.2 Arquitectura Híbrida de Doble Vía (Intent Routing — `RF-16` / `RNF-01`)
@@ -53,9 +53,9 @@ Para garantizar velocidad, bajo costo de tokens y cero errores matemáticos, el 
 | **Latencia / Costo** | Milisegundos / Cero tokens. | Segundos / Consumo controlado de tokens. |
 
 ### 2.3 Flujo Principal End-to-End (MVP)
-1. **Onboarding SaaS:** Registro de empresa (Tenant), activación de prueba de 3 días o **plan único** (checkout simulado con link/QR externo) y selección de motivo visual.
-2. **Configuración por Sede:** Creación de sedes (con inventario independiente), productos, roles internos de empleados y clientes acreditados (con autorización Ley 1581).
-3. **Operación Transaccional:** Compras a proveedores, ventas (contado/crédito) y abonos, con descuento automático de stock por sede y actualización de registro financiero.
+1. **Onboarding SaaS:** Registro de empresa (Tenant), activación de prueba de 3 días o **plan único** (alertas de vencimiento de pago del servicio Arkad **`<= 3` días** antes y checkout simulado con link/QR externo) y selección de motivo visual.
+2. **Configuración por Sede:** Creación de sedes (cupo default **`3` sedes**, inventario independiente por sede), productos (stock mínimo configurable y sobrestock **`10x`**), roles internos de empleados y clientes acreditados **vinculados a una sede específica** (no compartidos entre sedes, con autorización Ley 1581).
+3. **Operación Transaccional:** Compras a proveedores, ventas (contado/crédito, con anulación por estado `ANULADA` y ocultamiento sin borrado físico) y abonos, con descuento automático de stock por sede y actualización de registro financiero.
 4. **Operación y Resiliencia IA:** Consultas, acciones confirmadas y análisis de patrones mediante Flujo B, con **motor determinista de respaldo (`RF-12`)** si falla la API del LLM.
 
 ### 2.4 Restricciones y Dependencias
@@ -72,14 +72,14 @@ Detalle completo en [requisitos_funcionales.md](./requisitos_funcionales.md) y t
 
 | ID | Módulo | Capacidad Principal | Prioridad |
 | --- | --- | --- | --- |
-| **RF-01** | Tenants, Sedes & Auth | Registro/activación de Tenant, aislamiento multi-tenant (`ADR-001`), gestión de **sedes**, login JWT y **roles internos configurables** por `Tenant Admin`. | Alta (MVP) |
-| **RF-02** | Suscripción SaaS | Gestión de suscripción con **plan único**, prueba de 3 días, avisos de vencimiento y checkout simulado con link/QR externo. | Alta (MVP) |
+| **RF-01** | Tenants, Sedes & Auth | Registro/activación de Tenant, aislamiento **`schema-per-tenant`** (`ADR-001`), gestión de **sedes** (cupo default **`3`**), login JWT y **roles internos configurables** por `Tenant Admin`. | Alta (MVP) |
+| **RF-02** | Suscripción SaaS | Gestión de suscripción con **plan único**, prueba de 3 días, avisos de vencimiento de pago Arkad (**`<= 3` días**) y checkout simulado con link/QR externo. | Alta (MVP) |
 | **RF-03** | Personalización | Selección de motivo visual predefinido por tipo de comercio. | Media (MVP) |
 | **RF-04** | Ley 1581 (Privacidad) | Aviso de privacidad visible y registro auditable de autorización al crear cliente acreditado. | Alta (MVP) |
 | **RF-05** | Ley 1581 (ARCO) | Flujo ARCO ejecutado por `Tenant Admin` (consulta, actualización y supresión por anonimización de PII sin borrar historial financiero). | Alta (MVP) |
-| **RF-06** | Inventario por Sede | Gestión de productos por sede, compras a proveedores, descuento automático de stock ante ventas/fiados y alertas de mínimo/sobrestock. | Alta (MVP) |
-| **RF-07** | Cuentas Acreditadas | Cupos de crédito, cargos ligados a inventario de la sede, abonos con ingreso financiero, alertas de cupo/mora y vista consolidada "Cupos aprobados". | Alta (MVP) |
-| **RF-08** | Facturación & Finanzas | Ventas (contado/crédito) y compras; cálculo en backend de ingresos, egresos, CxC, CxP, margen y alertas de vencimiento. | Alta (MVP) |
+| **RF-06** | Inventario por Sede | Gestión de productos por sede, compras a proveedores, descuento automático de stock ante ventas/fiados y alertas de mínimo configurable / sobrestock (**`10x`**). | Alta (MVP) |
+| **RF-07** | Cuentas Acreditadas | Clientes acreditados **por sede específica** (no compartidos), cupos (alerta **`80%`**, bloqueo estricto **`100%`**, mora configurable **`>= 28/30/31` días**), cargos ligados a inventario de la sede, abonos con ingreso y vista "Cupos aprobados". | Alta (MVP) |
+| **RF-08** | Facturación & Finanzas | Ventas (contado/crédito), anulación por ocultamiento sin borrado físico y compras; cálculo en backend de ingresos, egresos, CxC, CxP, margen y alertas de facturas vencidas. | Alta (MVP) |
 | **RF-09** | Agente IA (Consultas) | Consultas operativas conectadas al usuario/tenant con anonimización de PII hacia el LLM. | Alta (MVP) |
 | **RF-10** | Agente IA (Acciones) | Ejecución de acciones vía *Tool Calling* invocando funciones de negocio del backend, con confirmación humana previa. | Alta (MVP) |
 | **RF-11** | Agente IA (Analítica) | Análisis de patrones (calculados en backend) para sugerir reabastecimiento, evitar sobrestock y alertar anomalías/márgenes negativos. | Media (MVP) |
@@ -90,9 +90,9 @@ Detalle completo en [requisitos_funcionales.md](./requisitos_funcionales.md) y t
 
 ### 3.2 Reglas de Negocio Clave (No-CRUD)
 1. **Integridad Inventario por Sede ↔ Cartera ↔ Registro Financiero:** Toda venta o cargo fiado valida y descuenta stock en la sede correspondiente; todo abono genera ingreso; toda compra impacta egresos o cuentas por pagar.
-2. **Control de Cartera:** Ningún cargo acreditado supera el cupo asignado sin regla explícita; alertas al alcanzar umbral de cupo o mora.
+2. **Control de Cartera por Sede:** Cada cliente acreditado pertenece a una **sede específica** (sin compartirse entre sedes); los cargos generan alerta preventiva al **`80%`** del cupo, **bloqueo estricto al `100%`** y estado de mora configurable (**`>= 28`, `30` o `31` días**).
 3. **Módulo Único + Confirmación Humana:** Ninguna mutación del Agente IA ocurre sin validación RBAC/`tenant_id`, ejecución en funciones del backend (`RNF-01`) y confirmación explícita del usuario.
-4. **Inmutabilidad Financiera ante Supresión (Ley 1581):** La supresión ARCO anonimiza PII manteniendo intactos los montos y movimientos históricos.
+4. **Inmutabilidad Financiera ante Supresión y Anulación (`RF-05`, `RF-08`):** La supresión ARCO anonimiza PII manteniendo intactos los montos históricos; las facturas anuladas (`ANULADA`) solo se ocultan de la operación normal sin borrado físico, revirtiendo stock y generando contra-movimiento.
 
 ### 3.3 Requisitos No Funcionales (Síntesis)
 Detalle completo en [requisitos_no_funcionales.md](./requisitos_no_funcionales.md):
@@ -109,7 +109,7 @@ Detalle completo en [requisitos_no_funcionales.md](./requisitos_no_funcionales.m
 
 ### 3.4 Casos Borde (Edge Cases)
 1. **Stock insuficiente por sede:** Intento de venta o cargo acreditado mayor al stock disponible en esa sede → rechazo sin alterar saldos.
-2. **Exceso de cupo de crédito:** Cargo fiado que supera el cupo del cliente → bloqueo o alerta controlada según regla.
+2. **Exceso de cupo de crédito:** Cargo fiado que supera el **`100%`** del cupo del cliente → bloqueo estricto sin permitir la operación (alerta preventiva previa al **`80%`**).
 3. **Supresión ARCO con historial activo:** Titular solicita supresión → anonimización de PII preservando saldos/facturas históricas.
 4. **Fallo o timeout del proveedor LLM:** API externa caída → operación 100% funcional por Flujo A (UI) + alertas del motor determinista (`RF-12`).
 5. **Acceso cruzado entre Tenants o Sedes:** Usuario intentando operar recursos de otro Tenant o sede no autorizada → rechazo inmediato (`403`/`404`) en backend.

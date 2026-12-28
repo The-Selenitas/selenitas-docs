@@ -9,7 +9,7 @@
 
 ## 1. Organización, Repositorios y Roles
 
-- **Repositorios en GitHub:** `frontend` (Next.js / TypeScript), `backend` (NestJS / TypeScript / TypeORM / PostgreSQL Supabase) y `selenitas-docs` (`project-docs`).
+- **Repositorios en GitHub:** `frontend` (Next.js / TypeScript), `backend` (NestJS / TypeScript / TypeORM / PostgreSQL en Amazon RDS/Aurora) y `selenitas-docs` (`project-docs`).
   - *Nota GitHub Free:* Para que funcionen `Rulesets` y protección de ramas en organización gratuita, los repositorios deben ser **públicos** (con cero secretos y `Gitleaks` activo) o contar con plan Education/Team verificado.
 - **Gestión y Comunicación:** **Trello** (tablero único: `Backlog → Ready → In Progress → Code Review → QA/Testing → Done`) + **Discord**.
 - **Trazabilidad de PBIs (IDs minúsculos):** Épicas `PB-xx` desglosadas en `hu-xxx` (historia), `en-xxx` (habilitador), `task-xxx` (técnica/investigación) y `bug-xxx` (defecto).
@@ -59,9 +59,13 @@ Siguiendo la regla **YAGNI** acordada en [daily_14_dic.md](../daily/daily_14_dic
 - **CI/CD Core (GitHub Actions):**
   - **CI en PRs (`ci.yml`):** `commitlint`, `ESLint`, `Prettier`, `typecheck`, `build`, pruebas unitarias, `Gitleaks` y `npm audit`.
   - **Versionado (`semantic-release`):** Se **conserva** exclusivamente en `main` para generar tags `vMAJOR.MINOR.PATCH` y notas de release automáticas.
-- **Despliegue e Infraestructura:**
-  - **1 EC2 de producción en AWS** (Docker Compose + Nginx TLS como proxy inverso `/` → Next.js `:3000`, `/api` → NestJS `:3001`) + **PostgreSQL en Supabase** con migraciones TypeORM (`synchronize: false`).
-  - *Riesgo Supabase Free:* Verificar actividad periódica para evitar la pausa automática tras 7 días de inactividad.
+- **Despliegue e Infraestructura (AWS — cumple Enunciado: plataforma Cloud pública AWS con URL HTTPS pública):**
+  - **Frontend (`selenitas-front`, Next.js):** despliegue en **AWS Amplify Hosting** conectado a GitHub (build del subdirectorio `selenitas-front` del monorepo; ramas `develop` y `main` según entorno), con HTTPS y dominio gestionados por Amplify (`*.amplifyapp.com` o dominio propio).
+  - **Backend (`selenitas-back`, NestJS):** despliegue en **AWS App Runner** como contenedor Docker (imagen en Amazon ECR o despliegue desde fuente), escuchando en `0.0.0.0` sobre el `PORT` inyectado por la plataforma y health check HTTP en `GET /api/v1/health`. Amplify Hosting aloja aplicaciones web (Next.js), no procesos de servidor NestJS persistentes (`app.listen`), por eso el backend corre en App Runner (sin EC2 ni Nginx manual que administrar).
+  - **Base de datos:** **Amazon RDS / Aurora PostgreSQL** con migraciones TypeORM (`synchronize: false`, ejecución explícita de `npm run migration:run` y backups/snapshots automáticos gestionados por AWS). App Runner se conecta a RDS en red privada mediante **VPC Connector** y Security Groups que permitan el puerto `5432` únicamente desde App Runner.
+  - **Configuración y CORS:** variables de entorno en App Runner (secretos en AWS Secrets Manager o variables protegidas del servicio) y en Amplify; `CORS_ORIGIN` del backend restringido al dominio HTTPS de Amplify (prohibido `*` en producción) y URL pública HTTPS de App Runner configurada en el frontend como base de la API. Detalle de variables en `03_diseno/configuracion_backend.md`.
+  - **Actualización en UI y rollback:** actualización reactiva en cliente tras transacción HTTP (Flujo A), sin Supabase Realtime ni WebSockets adicionales (YAGNI). Rollback mediante *Redeploy* de la revisión/imagen anterior en App Runner y de la versión anterior en Amplify, con migraciones reversibles y snapshot previo de RDS.
+  - *Nota de cambio de infraestructura:* se reemplaza la decisión inicial (`1 EC2 + Supabase`) por **AWS Amplify + AWS App Runner + Amazon RDS/Aurora PostgreSQL**, manteniendo AWS como nube pública exigida por el Enunciado. Las actas `daily/*` no se reescriben: conservan el registro histórico de la decisión anterior.
 - **Seguridad y Ley 1581 de 2012:**
   - Sin secretos en Git; `.env.example` versionado y validación de entorno al iniciar NestJS (`@nestjs/config`).
   - Minimización/anonimización de PII antes de invocar al LLM externo; trazabilidad auditable de autorización y flujos ARCO ejecutados por el `Tenant Admin`.

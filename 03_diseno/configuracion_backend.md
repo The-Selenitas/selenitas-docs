@@ -20,13 +20,16 @@
 | 4 | [#6](https://github.com/The-Selenitas/Selenitas/pull/6) | `feature/hu-004-business-type-theme` | `feature/hu-002-branches-quota` | `hu-004`: `businessType`, temas visuales por tipo de negocio y derivación de `visualTheme`. |
 | 5 | [#7](https://github.com/The-Selenitas/Selenitas/pull/7) | `feature/hu-001-tenant-registration` | `feature/hu-004-business-type-theme` | `hu-001`: `POST /api/v1/auth/register-tenant` atómico (Tenant + `TENANT_ADMIN`), `slug` único, trial 3 días y JWT con `tenantSchema`. |
 | 6 | [#8](https://github.com/The-Selenitas/Selenitas/pull/8) | `feature/en-002-backend-base` | `feature/hu-001-tenant-registration` | `en-002` (base): migración inicial versionada `tenants/users/branches`, `data-source.ts` y scripts `migration:run/revert/show`, `TenantSchemaContext` (`SET LOCAL search_path`), `GET /api/v1/health` y `docker-compose.yml` (PostgreSQL 16). |
-| **7** | **[#9](https://github.com/The-Selenitas/Selenitas/pull/9)** | **`feature/en-002-backend-config-hardening`** | **`feature/en-002-backend-base`** | **`en-002` (configuración):** validación fail-fast de entorno, CORS/puerto desde `ConfigService`, TypeORM unificado, metadata de entidades corregida, Swagger/OpenAPI exportable, e2e sin BD en CI, fix de build incremental y README real. |
+| **7** | **[#9](https://github.com/The-Selenitas/Selenitas/pull/9)** | **`feature/en-002-backend-config-hardening`** | **`feature/en-002-backend-base`** | **`en-002` (configuración):** validación fail-fast de entorno, CORS/puerto desde `ConfigService`, TypeORM unificado, metadata de entidades corregida, Swagger/OpenAPI exportable, e2e sin BD en CI, fix de build incremental, README/.env.example alineados a AWS (Amplify + App Runner + RDS). |
 
 ### Documentación en `selenitas-docs` (independiente de la pila de código)
 
-- PR [#3](https://github.com/The-Selenitas/selenitas-docs/pull/3): `ADR-001` (multi-tenancy `schema-per-tenant` y capas).
+- PR [#3](https://github.com/The-Selenitas/selenitas-docs/pull/3): `ADR-001` (multi-tenancy `schema-per-tenant` y capas; alineado a PostgreSQL en AWS RDS/Aurora).
 - PR [#5](https://github.com/The-Selenitas/selenitas-docs/pull/5): `task-004` `contratos_api.md` (contratos API Swagger Code-First).
-- Este documento (`03_diseno/configuracion_backend.md`): entra por PR con rama `docs/en-002-backend-config` → `main`. No toca archivos de los PRs #3 ni #5, por lo que se puede mergear en cualquier orden.
+- PR [#6](https://github.com/The-Selenitas/selenitas-docs/pull/6): este documento (`03_diseno/configuracion_backend.md`, rama `docs/en-002-backend-config` → `main`).
+- PR [#7](https://github.com/The-Selenitas/selenitas-docs/pull/7): migración de infraestructura documental de `EC2 + Supabase` a **AWS Amplify Hosting + AWS App Runner + Amazon RDS/Aurora PostgreSQL** (rama `docs/infra-aws-amplify-rds` → `main`), sobre `workflow_estandares.md`, `descripcion_proyecto.md`, `Product_backlog.md`, `SRS.md` y `requisitos_no_funcionales.md`.
+
+Los PRs #3, #5, #6 y #7 tocan **conjuntos de archivos totalmente disjuntos**, por lo que pueden mergearse a `main` en **cualquier orden** sin pisarse (GitHub Flow de `selenitas-docs`: solo Merge Commit, 1 aprobación distinta del autor).
 - PR #4 de `selenitas-docs` y PR #4 / #1 antiguos cerrados sin merge: **no aceptar**.
 
 ### Reglas de integración para quien revise (Sebastián / SM)
@@ -72,13 +75,13 @@ Todos los cambios de código de este apartado están en el **PR #9** (`feature/e
 
 ### 2.4 Puerto, CORS, host y ciclo de vida HTTP desde `ConfigService`
 - **Archivos:** `src/main.ts`, `src/config/app-setup.ts` (nuevo), `configuration.ts`.
-- **Problema:** `main.ts` leía `process.env.PORT ?? 3000` directamente (colisiona con Next.js en `:3000` y rompe la topología Nginx `/api` → NestJS `:3001` de `workflow_estandares.md` §5), llamaba `app.enableCors()` sin origen restringido (`*`), no registraba `enableShutdownHooks` y no capturaba errores del `bootstrap` (un fallo dejaba promesas rechazadas sin log limpio).
+- **Problema:** `main.ts` leía `process.env.PORT ?? 3000` directamente (colisiona con Next.js en `:3000` en desarrollo local), llamaba `app.enableCors()` sin origen restringido (`*`), no registraba `enableShutdownHooks` y no capturaba errores del `bootstrap` (un fallo dejaba promesas rechazadas sin log limpio).
 - **Solución:**
-  - Puerto por defecto **`3001`** (`configService.get<number>('port')`), escuchando en **`0.0.0.0`** (necesario para contenedores Docker y proxy inverso Nginx en EC2).
+  - Puerto por defecto **`3001`** (`configService.get<number>('port')`, que lee `process.env.PORT` con prioridad), escuchando en **`0.0.0.0`** (imprescindible para contenedores Docker y para **AWS App Runner**, que recibe el tráfico HTTPS público y lo reenvía al puerto del contenedor).
   - `CORS_ORIGIN` admite uno o varios orígenes separados por coma (`http://localhost:3000,https://app.dominio.com`). Si es `*`, se envía `origin: '*'` con `credentials: false` (requisito del estándar CORS para credenciales); en producción `*` está prohibido por validación.
   - `app.enableShutdownHooks()` solo en `main.ts` (cierre ordenado de conexiones TypeORM/Observe ante `SIGTERM`/`SIGINT` en despliegues; no se activa en tests para no cerrar procesos de Vitest).
   - `bootstrap()` envuelto en `try/catch` con `Logger` y `process.exit(1)`.
-- **Por qué importa:** el mismo código sirve para local (`:3001` sin chocar con Next.js), Docker y EC2 detrás de Nginx solo cambiando variables de entorno.
+- **Por qué importa:** el mismo código sirve para local (`:3001` sin chocar con Next.js `:3000`), Docker y **AWS App Runner** (donde la plataforma inyecta `PORT` —por defecto `8080`— y espera al contenedor escuchando en `0.0.0.0`) solo cambiando variables de entorno, sin Nginx ni EC2 que administrar.
 
 ### 2.5 Configuración HTTP y Swagger compartida entre runtime, tests y exportador
 - **Archivo:** `src/config/app-setup.ts` (`configureHttpApp`, `buildSwaggerConfig`, constantes `API_GLOBAL_PREFIX`, `SWAGGER_UI_PATH`, `SWAGGER_JSON_PATH`, `SWAGGER_YAML_PATH`, `SWAGGER_BEARER_SCHEME`).
@@ -96,11 +99,11 @@ Todos los cambios de código de este apartado están en el **PR #9** (`feature/e
 - **Problema:**
   - Las opciones estaban duplicadas entre `typeorm.config.ts` y `data-source.ts` (una leía `typeorm.migrationsRun` y la otra no, lo que podía hacer que el runtime intentara correr migraciones al arrancar mientras la CLI no, o viceversa).
   - Se usaban globs (`dist/**/*.entity.js` o similar) que fallan en Windows (separadores `\`), en Node ESM o al correr Vitest sobre `src/*.ts` sin compilar `dist`.
-  - No se soportaba `DATABASE_URL` ni SSL para conexiones administradas (Supabase pooler).
+  - No se soportaba `DATABASE_URL` ni SSL para conexiones a PostgreSQL gestionado en la nube (Amazon RDS / Aurora PostgreSQL).
 - **Solución:**
   - Función pura `buildTypeOrmOptions(config)` reutilizada por `typeormConfig(configService)` (runtime NestJS) y `createAppDataSourceOptions()` (CLI TypeORM).
   - Arrays exportados **`APP_ENTITIES`** (`TenantEntity`, `UserEntity`, `BranchEntity`) y **`APP_MIGRATIONS`** (`InitialArkadSchema1766700000000`) por referencia de clase. **Regla para el equipo:** al crear una entidad o migración nueva hay que añadirla a estos arrays.
-  - Soporte opcional de `DATABASE_URL` (cadena `postgresql://...` que tiene prioridad sobre `host/port/username/password/database`) y `DATABASE_SSL` (`true` activa SSL para Supabase).
+  - Soporte opcional de `DATABASE_URL` (cadena `postgresql://...` que tiene prioridad sobre `host/port/username/password/database`) y `DATABASE_SSL` (`true` activa SSL/TLS para Amazon RDS/Aurora PostgreSQL).
 - **Por qué importa:** `AppDataSource` (migraciones) y la app Nest siempre ven las mismas entidades, migraciones y conexión; funciona igual en Windows, Linux y CI.
 
 ### 2.7 Corrección de metadata TypeORM de las entidades existentes
@@ -138,7 +141,7 @@ Todos los cambios de código de este apartado están en el **PR #9** (`feature/e
     9. `GET /api/docs-json` expone OpenAPI con paths `/api/v1/...` y `components.securitySchemes.bearer`.
     10. `SWAGGER_ENABLED=false` desactiva `/api/docs-json` (404).
   - Añadido el paso `E2E tests` (`npm run test:e2e`) al job `backend` de `.github/workflows/ci.yml`. No se necesita servicio PostgreSQL en GitHub Actions.
-- **Por qué importa:** cualquier compañero puede correr toda la suite en su portátil o en CI sin Docker ni Supabase, y los errores de contrato HTTP/validación/RBAC quedan bloqueados automáticamente en cada PR.
+- **Por qué importa:** cualquier compañero puede correr toda la suite en su portátil o en CI sin Docker ni una base de datos remota (RDS), y los errores de contrato HTTP/validación/RBAC quedan bloqueados automáticamente en cada PR.
 
 ### 2.10 Build incremental confiable y `start:prod` compatible con ESM
 - **Archivos:** `tsconfig.build.json`, `package.json`.
@@ -158,15 +161,33 @@ Todos los cambios de código de este apartado están en el **PR #9** (`feature/e
   - Ruta por defecto si no se pasa argumento: `../../../selenitas-docs/03_diseno/openapi.generated.json` relativo a `selenitas-back/scripts` (es decir, `selenitas-docs` clonado junto a la carpeta raíz del monorepo).
   - En `selenitas-back`, `openapi.generated.json` está en `.gitignore` porque el artefacto versionado vive en `selenitas-docs` (DRY).
 
-### 2.12 Variables de entorno de ejemplo y documentación de arranque
-- **Archivos:** `.env.example`, `README.md` de `selenitas-back`.
-- **Problema:** `.env.example` usaba `PORT=3000`, no incluía las nuevas variables (`DATABASE_URL`, `DATABASE_SSL`, `SWAGGER_ENABLED`) y `README.md` era el texto boilerplate de NestJS.
-- **Solución:** `.env.example` documenta cada grupo con valores seguros para desarrollo local (los placeholders de JWT se rechazan automáticamente si alguien intenta desplegarlos con `NODE_ENV=production`) y el `README.md` explica arranque, migraciones, tests sin BD, estructura de capas, reglas de seguridad/tenant, convenciones Git y exportación OpenAPI.
+### 2.12 Variables de entorno de ejemplo y documentación de arranque alineadas a AWS
+- **Archivos:** `.env.example`, `README.md` de `selenitas-back` (y comentarios en `main.ts` y `configuration.ts`, literales de ejemplo en specs de configuración).
+- **Problema:** `.env.example` usaba `PORT=3000`, no incluía las nuevas variables (`DATABASE_URL`, `DATABASE_SSL`, `SWAGGER_ENABLED`) y `README.md` era el texto boilerplate de NestJS. Además, la documentación y comentarios mencionaban una topología antigua (`EC2 + Nginx + Supabase`) que ya no es la plataforma de despliegue.
+- **Solución:** `.env.example` documenta cada grupo con valores seguros para desarrollo local (los placeholders de JWT se rechazan automáticamente si alguien intenta desplegarlos con `NODE_ENV=production`) y el `README.md` explica arranque, migraciones, tests sin BD, estructura de capas, reglas de seguridad/tenant, convenciones Git, exportación OpenAPI y la **topología AWS objetivo (Amplify + App Runner + RDS/Aurora)**.
 
-### 2.13 Qué NO se tocó a propósito (para no mezclar alcances)
+### 2.13 Despliegue en AWS Amplify + AWS App Runner + Amazon RDS/Aurora (reemplaza EC2 + Supabase)
+- **Decisión de arquitectura de despliegue:**
+  - **Frontend Next.js (`selenitas-front`):** **AWS Amplify Hosting** conectado al monorepo (directorio raíz de app `selenitas-front`), con HTTPS y dominio gestionados (`*.amplifyapp.com` o dominio propio).
+  - **Backend NestJS (`selenitas-back`):** **AWS App Runner** ejecutando un contenedor Docker (publicado en Amazon ECR o construido desde fuente), escuchando en `0.0.0.0` sobre el `PORT` que inyecta App Runner y con health check HTTP en `GET /api/v1/health`.
+  - **Base de datos:** **Amazon RDS / Aurora PostgreSQL** (reemplaza Supabase) en subredes privadas, con `synchronize: false`, migraciones explícitas y backups/snapshots automáticos de AWS.
+- **Por qué App Runner para NestJS y no todo dentro de Amplify:** AWS Amplify Hosting está diseñado para aplicaciones web (Next.js SSR/estático) y **no ejecuta un servidor HTTP de Node de larga duración** como `app.listen` de NestJS. App Runner sí ejecuta contenedores HTTP persistentes con TLS público gestionado, escalado y rollback de revisión sin gestionar instancias EC2 ni Nginx. Además, el Enunciado (pág. 15) exige despliegue en **plataforma Cloud pública (como AWS, Azure o Vercel) con URL pública**, no específicamente EC2 ni Supabase: esta combinación cumple el requisito estando 100 % en AWS.
+- **Por qué PostgreSQL en RDS/Aurora:** se sale de Supabase como proveedor de BD (y de Supabase Realtime). RDS/Aurora mantiene PostgreSQL estándar compatible con TypeORM (`pg`), sin cambios de driver ni de queries, con backups gestionados.
+- **Puntos críticos a configurar en AWS (detalle de ejecución para `task-011` / `en-005`):**
+  1. **VPC Connector en App Runner:** para que el servicio llegue a RDS en red privada, adjuntar un *VPC Connector* de App Runner a las subredes/VPC de RDS. En el Security Group de RDS abrir `5432` únicamente desde el Security Group del VPC Connector (nunca `0.0.0.0/0`).
+  2. **Empaquetado Docker:** definir `Dockerfile` multi-stage de producción para `selenitas-back` (`npm ci --legacy-peer-deps` → `npm run build` → `npm run start:prod`, que corre `node dist/main.js`) y subir la imagen a Amazon ECR (hoy el repo no tiene `Dockerfile`; se documenta aquí para que no se asuma que existe).
+  3. **Puerto:** App Runner inyecta `PORT` (por defecto `8080`) en el entorno del contenedor; `configuration.ts` ya prioriza `process.env.PORT` sobre `3001`, así que basta con que el puerto configurado en el servicio App Runner coincida con ese `PORT` (no fijar `PORT=3001` en App Runner salvo que también se cambie el puerto del servicio).
+  4. **Variables y secretos en App Runner:** definir `NODE_ENV=production`, `DATABASE_URL`, `DATABASE_SSL=true`, `CORS_ORIGIN` (dominio exacto HTTPS de Amplify), `JWT_SECRET` y `JWT_REFRESH_SECRET` (recomendado referenciarlos desde **AWS Secrets Manager** en la configuración del servicio) y mantener `TYPEORM_SYNCHRONIZE=false` y `TYPEORM_MIGRATIONS_RUN=false`. En producción `ignoreEnvFile=true` ignora `.env`: todo entra por el entorno del servicio.
+  5. **Migraciones controladas:** ejecutar `npm run migration:run` desde un paso de pipeline o entorno con acceso de red a RDS (permitido en Security Group) **antes** de dirigir tráfico a la nueva versión; no activar migraciones automáticas al arranque de múltiples instancias.
+  6. **Frontend → Backend (Amplify → App Runner):** configurar en Amplify la variable pública de URL de la API del frontend (convención propuesta `NEXT_PUBLIC_API_URL=https://<subdominio>.<region>.awsapprunner.com/api/v1`, a consumir por `selenitas-front` en `task-007`/`P6`; hoy el frontend está en scaffold inicial y aún no la lee). El backend no se sirve bajo `/api` del mismo dominio de Amplify (eso era Nginx en EC2); ahora son **dos dominios HTTPS distintos** comunicados por CORS (`CORS_ORIGIN` en backend con el dominio exacto de Amplify).
+  7. **Actualización en UI:** al retirar Supabase ya no existe Supabase Realtime; la estrategia documentada es **actualización reactiva tras transacción HTTP (Flujo A)** en cliente (`requisitos_no_funcionales.md`, PR docs #7).
+  8. **Rollback:** en App Runner, redesplegar la revisión/imagen anterior; en Amplify, *Redeploy* del build anterior; en BD, migraciones `down` solo si son seguras tras snapshot previo.
+
+### 2.14 Qué NO se tocó a propósito (para no mezclar alcances)
 - **Modelo multi-tenant transitorio:** las entidades y la migración `1766700000000` siguen trabajando con `tenant_id` compartido mientras `ADR-001` (`schema-per-tenant`, PR docs #3) termina su revisión/aprobación. La infraestructura para el esquema por tenant (`TenantSchemaContext`, validación `deriveTenantSchema`/`quoteTenantSchema` y `tenantSchema` en JWT) ya quedó lista y exportada para la migración de dominio correspondiente.
 - **Lógica de negocio de módulos ya entregados:** `TenantsService`, `BranchesService` y `AuthService` no se refactorizaron en este PR para mantener el diff pequeño y sin conflictos con la pila (#2–#8). Solo se corrigieron decoradores de metadata de sus entidades y el `ApiProperty` de Swagger.
 - **Dependencias:** no se añadió ningún paquete nuevo (`package-lock.json` sin cambios) ni se hizo `npm audit fix --force`.
+- **Actas `daily/*` y `Enunciado_Proyecto_Integrador_...pdf`:** no se reescriben actas históricas ni el PDF oficial del curso (este último ya exige nube pública tipo AWS/Azure/Vercel y no Supabase/EC2 específicamente).
 
 ---
 
@@ -180,15 +201,15 @@ La validación ocurre en `src/config/env.validation.ts` antes de crear cualquier
 
 | Variable | Default | Dev | Reglas y obligatoriedad en Producción (`NODE_ENV=production`) |
 | --- | --- | --- | --- |
-| `NODE_ENV` | `development` | `development`, `test` o `production` | En producción fijar `NODE_ENV=production` en el entorno del sistema/Docker (no en `.env`: en producción `ignoreEnvFile=true` ignora `.env`). |
-| `PORT` | `3001` | Entero `1..65535` | Igual. Mantener `3001` para que Nginx enrute `/api` → `127.0.0.1:3001` y Next.js quede en `:3000`. |
+| `NODE_ENV` | `development` | `development`, `test` o `production` | En producción fijar `NODE_ENV=production` en el entorno del sistema/Docker (no en `.env`: en producción `ignoreEnvFile=true` ignora `.env`). En App Runner definirla en *Environment variables* del servicio. |
+| `PORT` | `3001` | Entero `1..65535` | Igual. En local `3001` evita chocar con Next.js (`:3000`). En AWS App Runner la plataforma inyecta `PORT` (por defecto `8080`): dejar que App Runner lo inyecte y configurar ese mismo puerto en el servicio. |
 | `DATABASE_HOST` | `localhost` | String no vacío | Se ignora si `DATABASE_URL` está definida (TypeORM `url` tiene prioridad). |
 | `DATABASE_PORT` | `5432` | Entero `1..65535` | Se ignora si `DATABASE_URL` está definida. |
 | `DATABASE_USERNAME` | `postgres` | String no vacío | Se ignora si `DATABASE_URL` está definida. `docker-compose.yml` también la lee para crear el contenedor local. |
 | `DATABASE_PASSWORD` | `postgres` | String | **Obligatoria en producción** (no puede ser vacía) salvo que se provea `DATABASE_URL`. `docker-compose.yml` también la usa. |
 | `DATABASE_DATABASE` | `arkad` | String no vacío | Se ignora si `DATABASE_URL` está definida. `docker-compose.yml` también la usa. |
-| `DATABASE_URL` | _(vacía)_ | Opcional. Si tiene valor debe empezar por `postgres://` o `postgresql://` | Alternativa completa de conexión (recomendada para Supabase Pooler, ej. `postgresql://usuario:clave@aws-0-....pooler.supabase.com:6543/postgres`). Una cadena vacía `""` se trata como no definida. |
-| `DATABASE_SSL` | `false` | Booleano (`true`/`false`) | Poner `true` si el proveedor (Supabase) exige TLS. |
+| `DATABASE_URL` | _(vacía)_ | Opcional. Si tiene valor debe empezar por `postgres://` o `postgresql://` | Alternativa completa de conexión (recomendada para Amazon RDS/Aurora PostgreSQL, ej. `postgresql://<usuario>:<clave>@<instancia>.<id>.<region>.rds.amazonaws.com:5432/postgres`). Una cadena vacía `""` se trata como no definida. |
+| `DATABASE_SSL` | `false` | Booleano (`true`/`false`) | Poner `true` para conectar con TLS a Amazon RDS/Aurora PostgreSQL. |
 | `TYPEORM_SYNCHRONIZE` | `false` | **Debe ser `false`** | **Debe ser `false` siempre.** Cualquier valor distinto de `false` (`true`, `yes`, etc.) aborta el arranque en cualquier entorno. |
 | `TYPEORM_MIGRATIONS_RUN` | `false` | Booleano | Booleano. Si es `true`, la app ejecuta migraciones pendientes al arrancar. Recomendado mantener `false` y migrar con paso explícito (`npm run migration:run`). |
 | `TYPEORM_LOGGING` | `false` | Booleano | Booleano. `true` imprime SQL en logs (útil solo para depurar; evitar en prod por ruido/datos sensibles). |
@@ -197,7 +218,7 @@ La validación ocurre en `src/config/env.validation.ts` antes de crear cualquier
 | `JWT_REFRESH_SECRET` | Valor dev local (`DEV_JWT_REFRESH_SECRET`) | Mínimo **32 caracteres** | **Obligatoria explícita en producción**: ≥32 chars, no placeholder, **distinta de `JWT_SECRET`**. Firma los *refresh tokens*. |
 | `JWT_REFRESH_EXPIRES_IN` | `30d` | Duración `<número><s\|m\|h\|d>` o segundos enteros | Igual formato. |
 | `BCRYPT_SALT_ROUNDS` | `12` | Entero entre `4` y `14` | Igual. Para tests se usa `4` para velocidad; en producción mantener `12`. |
-| `CORS_ORIGIN` | `http://localhost:3000` | Orígenes separados por coma o `*` | **Prohibido `*`** en producción. Debe listar explícitamente el dominio del frontend (ej. `https://app.arkad.com`). |
+| `CORS_ORIGIN` | `http://localhost:3000` | Orígenes separados por coma o `*` | **Prohibido `*`** en producción. Debe listar explícitamente el dominio HTTPS del frontend en AWS Amplify (ej. `https://main.<app-id>.amplifyapp.com` o su dominio propio, sin barra final). |
 | `SWAGGER_ENABLED` | `true` | Booleano (`true`/`false`) | Booleano. Controla Swagger UI (`/api/docs`) y sus JSON/YAML. No afecta a las rutas `/api/v1/*`. |
 | `LLM_PROVIDER_URL` | _(vacía)_ | Opcional | Opcional (integración LLM `EP-05`, aún en refinamiento `[P10]`). Si está vacía el sistema usa su respaldo determinista. |
 | `LLM_API_KEY` | _(vacía)_ | Opcional | Opcional. Secreto del proveedor LLM (no incluir nunca en el repo). |
@@ -260,14 +281,16 @@ npm run migration:run       # aplica InitialArkadSchema1766700000000
 npm run start:dev           # API en http://localhost:3001/api/v1
 ```
 
-### 4.2 Desarrollo / staging conectado a Supabase
+### 4.2 Desarrollo / staging conectado a PostgreSQL en Amazon RDS (AWS)
+
+Útil para probar contra una instancia RDS de desarrollo (para el trabajo diario local se recomienda 4.1 con PostgreSQL en Docker):
 
 ```dotenv
 NODE_ENV=development
 PORT=3001
 
-# Opción recomendada: cadena del pooler/instancia de Supabase
-DATABASE_URL=postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres
+# Endpoint de Amazon RDS/Aurora PostgreSQL (puerto estándar 5432)
+DATABASE_URL=postgresql://<usuario>:<password>@<instancia-rds>.<id>.<region>.rds.amazonaws.com:5432/postgres
 DATABASE_SSL=true
 # Los campos DATABASE_HOST/PORT/USERNAME/DATABASE quedan sin efecto cuando DATABASE_URL tiene valor.
 
@@ -285,37 +308,43 @@ CORS_ORIGIN=http://localhost:3000
 SWAGGER_ENABLED=true
 ```
 
-> **Nota sobre migraciones con Supabase:** los scripts `migration:run`, `migration:revert` y `migration:show` compilan antes de correr y leen `.env` automáticamente (`node --env-file-if-exists=.env ...`), por lo que toman `DATABASE_URL` y `DATABASE_SSL` de tu `.env` sin pasos extra.
+> **Nota sobre migraciones con RDS:** los scripts `migration:run`, `migration:revert` y `migration:show` compilan antes de correr y leen `.env` automáticamente (`node --env-file-if-exists=.env ...`), por lo que toman `DATABASE_URL` y `DATABASE_SSL` de tu `.env` sin pasos extra. Para ejecutarlos contra un RDS en subred privada, la máquina o paso de CI que los corre debe tener acceso de red permitido por el Security Group de RDS.
 
-### 4.3 Producción en EC2 (systemd / Docker Compose sin `.env`)
+### 4.3 Producción en AWS (App Runner para backend + Amplify para frontend + RDS/Aurora)
 
-En producción **no** se lee `.env` (`ignoreEnvFile: true`): las variables deben inyectarse en el entorno del proceso (unidad systemd `EnvironmentFile=` fuera del repo con permisos `600`, o `env_file` de Docker Compose en el servidor).
+En producción **no** se lee `.env` (`ignoreEnvFile: true`): las variables se configuran en **App Runner → Configuration → Environment variables** del servicio de backend, referenciando **AWS Secrets Manager** para los valores sensibles (`DATABASE_URL` o `DATABASE_PASSWORD`, `JWT_SECRET`, `JWT_REFRESH_SECRET`).
 
-Variables **mínimas obligatorias** en producción:
+Variables en el **servicio de backend en AWS App Runner** (sin fijar `PORT` manualmente, o alineado con el puerto del servicio):
 
 ```bash
 NODE_ENV=production
-PORT=3001
-DATABASE_URL=postgresql://<usuario>:<clave>@<host-supabase>:5432/postgres
+# PORT lo inyecta App Runner automáticamente (por defecto 8080). La app escucha en 0.0.0.0:$PORT.
+DATABASE_URL=postgresql://<usuario>:<clave>@<instancia-rds>.<id>.<region>.rds.amazonaws.com:5432/postgres
 DATABASE_SSL=true
-JWT_SECRET=<64+ caracteres aleatorios, NO placeholder>
-JWT_REFRESH_SECRET=<64+ caracteres aleatorios, DIFERENTE a JWT_SECRET>
-CORS_ORIGIN=https://<dominio-frontend-del-proyecto>
-# Opcionales recomendadas:
+JWT_SECRET=<64+ caracteres aleatorios, NO placeholder, desde Secrets Manager>
+JWT_REFRESH_SECRET=<64+ caracteres aleatorios, DIFERENTE a JWT_SECRET, desde Secrets Manager>
+CORS_ORIGIN=https://<app-id>.amplifyapp.com
+# Si además tienes dominio propio en Amplify, separa por coma:
+# CORS_ORIGIN=https://app.tudominio.com,https://<app-id>.amplifyapp.com
 SWAGGER_ENABLED=true          # o false si se quiere ocultar Swagger publicamente
 BCRYPT_SALT_ROUNDS=12
 TYPEORM_SYNCHRONIZE=false     # cualquier otro valor aborta el arranque
-TYPEORM_MIGRATIONS_RUN=false  # aplicar migraciones antes de levantar la nueva version
+TYPEORM_MIGRATIONS_RUN=false  # aplicar migraciones en paso explícito previo, no al arrancar cada instancia
 ```
 
-Arranque compilado:
+Configuración complementaria en los tres servicios AWS:
 
-```bash
-npm ci --legacy-peer-deps
-npm run build
-npm run migration:run         # con las variables de BD exportadas en el shell
-npm run start:prod            # ejecuta node dist/main.js en 0.0.0.0:3001
-```
+| Servicio AWS | Configuración clave |
+| --- | --- |
+| **App Runner** (`selenitas-back`) | Imagen Docker desde ECR (o fuente), puerto del servicio = `PORT` inyectado, health check HTTP `GET /api/v1/health` (espera `200`; responde `503` si pierde conexión a BD), *VPC Connector* hacia la VPC/subredes de RDS, egress al puerto `5432`. |
+| **Amazon RDS / Aurora PostgreSQL** | PostgreSQL 16, subredes privadas, Security Group permitiendo `5432` solo desde el Security Group del VPC Connector de App Runner, snapshots/backups automáticos activados. |
+| **AWS Amplify Hosting** (`selenitas-front`) | App desde repo GitHub monorepo con app root `selenitas-front`, variables de entorno de Amplify para URL de API (propuesta `NEXT_PUBLIC_API_URL=https://<id>.<region>.awsapprunner.com/api/v1`, sin barra final — a consumir en `task-007`/`P6`), HTTPS habilitado. |
+
+Pasos de despliegue / arranque compilado equivalente (verificado en local con `dist/`):
+
+1. Compilar y ejecutar migraciones de forma explícita desde un entorno con acceso a RDS: `npm ci --legacy-peer-deps && npm run build && npm run migration:run`.
+2. Desplegar la nueva revisión en App Runner (arranca con `npm run start:prod` → `node dist/main.js` dentro del contenedor).
+3. Verificar `GET https://<servicio>.<region>.awsapprunner.com/api/v1/health` → `200` y hacer login desde el dominio de Amplify (sin errores CORS).
 
 Comportamiento verificado real en local compilando `dist/`:
 - Ejecutar `NODE_ENV=production node dist/main.js` sin secretos → **exit code 1** con el detalle `Configuración de entorno inválida: JWT_SECRET..., JWT_REFRESH_SECRET..., DATABASE_PASSWORD...`.

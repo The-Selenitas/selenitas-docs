@@ -9,7 +9,7 @@
 | **Revisión** | Isaac (TL), Emanuel (Front), Laura (PO) |
 | **Trazabilidad** | `P5` · `hu-001` · `hu-002` · `hu-017` · `task-004` · `en-002` |
 | **Depende de** | `ADR-001` (`03_diseno/ADR-001.md`) · `task-002` (`03_diseno/modelo_datos_3fn.md`) |
-| **Implementa en** | repo `backend` (NestJS + TypeORM + PostgreSQL/Supabase) |
+| **Implementa en** | repo `backend` (NestJS + TypeORM + PostgreSQL en AWS RDS/Aurora) |
 
 ## 1. Objetivo
 

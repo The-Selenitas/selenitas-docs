@@ -39,8 +39,8 @@ Su valor se mide en **horas operativas ahorradas** frente al control manual en l
 ### 2.1 Stack Tecnológico y Entorno
 - **Frontend:** Next.js (TypeScript `strict: true`).
 - **Backend:** NestJS (TypeScript `strict: true`, **Layered Architecture** + **SOLID**).
-- **Base de datos:** PostgreSQL (Supabase + TypeORM, normalizada **3FN**, `synchronize: false`). Estrategia multi-tenant definida como **`schema-per-tenant`** (esquemas separados por Tenant en una sola BD), a formalizar en **`ADR-001` (Fase 3)** antes de codificar.
-- **Infraestructura:** 1 EC2 de producción en AWS (Docker Compose + Nginx TLS) + Supabase.
+- **Base de datos:** PostgreSQL (Amazon RDS/Aurora PostgreSQL en AWS + TypeORM, normalizada **3FN**, `synchronize: false`). Estrategia multi-tenant definida como **`schema-per-tenant`** (esquemas separados por Tenant en una sola BD), a formalizar en **`ADR-001` (Fase 3)** antes de codificar.
+- **Infraestructura:** Despliegue en nube pública en **AWS**: **AWS Amplify Hosting** (frontend Next.js) + **AWS App Runner** (backend NestJS en contenedor Docker con HTTPS gestionado) + **Amazon RDS/Aurora PostgreSQL** (base de datos gestionada).
 
 ### 2.2 Arquitectura Híbrida de Doble Vía (Intent Routing — `RF-16` / `RNF-01`)
 Para garantizar velocidad, bajo costo de tokens y cero errores matemáticos, el sistema separa el procesamiento en dos flujos que convergen en un **único módulo de lógica de negocio en el backend** (**SOLID: SRP/DIP + DRY**):
@@ -103,8 +103,8 @@ Detalle completo en [requisitos_no_funcionales.md](./requisitos_no_funcionales.m
 | **Seguridad y Multi-tenancy** | Contraseñas con bcrypt/argon2, JWT + RBAC estricto, HTTPS en producción y aislamiento verificado por tests entre Tenants y sedes. |
 | **Gobernanza y Auditoría** | 100% de clientes acreditados con autorización Ley 1581, flujos ARCO operativos vía `Tenant Admin` y logs auditables de operaciones críticas. |
 | **Tolerancia a Fallos** | Manejo global de excepciones HTTP, timeouts/reintentos hacia LLM y degradación elegante (100% operativo sin IA). |
-| **Rendimiento y Tiempo Real** | Métricas preliminares (inventario ≤ 500 ms; transacciones ≤ 2 s; IA ≤ 3–8 s) sujetas a validación empírica en Fase 5; definir actualización reactiva REST vs. Realtime. |
-| **Respaldo y Disponibilidad** | Backups automáticos gestionados en Supabase + scripts de migración/seed + exportación manual CSV/JSON por Tenant. |
+| **Rendimiento y Tiempo Real** | Métricas preliminares (inventario ≤ 500 ms; transacciones ≤ 2 s; IA ≤ 3–8 s) sujetas a validación empírica en Fase 5; actualización en UI por refresco reactivo tras transacción HTTP (Flujo A), sin Supabase Realtime. |
+| **Respaldo y Disponibilidad** | Backups/snapshots automáticos gestionados por Amazon RDS/Aurora (AWS) + scripts de migración/seed + exportación manual CSV/JSON por Tenant. |
 | **Usabilidad y Calidad** | UI responsive (320px, 768px, 1440px), contraste ≥ 4.5:1, pruebas unitarias sobre lógica crítica, E2E del flujo principal y Code Review en PRs. |
 
 ### 3.4 Casos Borde (Edge Cases)

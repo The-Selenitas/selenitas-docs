@@ -54,10 +54,10 @@ Arkad supera el enfoque CRUD tradicional mediante cuatro pilares integrados:
 | --- | --- |
 | **Frontend** | **Next.js** (TypeScript estricto, modularidad por componentes, responsiva y validación de formularios). |
 | **Backend** | **NestJS** bajo **Layered Architecture** orientada a **SOLID** (`Controllers/DTOs` → `Services/Módulo Único de Negocio` → `Repositories/ORM` → `Infrastructure`), tipado estricto y manejo defensivo de errores. |
-| **Base de Datos y Multi-Tenancy** | **PostgreSQL (Supabase + TypeORM)** en mínimo **3FN** con `synchronize: false` y migraciones versionadas. Estrategia multi-tenant definida como **`schema-per-tenant`** (esquemas separados por Tenant en una sola BD), a formalizar en **`ADR-001` (Fase 3)** antes de codificar. |
+| **Base de Datos y Multi-Tenancy** | **PostgreSQL (Amazon RDS/Aurora PostgreSQL en AWS + TypeORM)** en mínimo **3FN** con `synchronize: false` y migraciones versionadas. Estrategia multi-tenant definida como **`schema-per-tenant`** (esquemas separados por Tenant en una sola BD), a formalizar en **`ADR-001` (Fase 3)** antes de codificar. |
 | **Inteligencia Artificial y Resiliencia** | LLM en la nube con anonimización de PII antes del envío, *Tool Calling* sobre el módulo de negocio backend y **motor determinista de respaldo (`PB-12`)** si falla la API externa. |
 | **Gobernanza y Ley 1581 de 2012** | Aviso de privacidad visible, registro auditable de autorización al crear clientes acreditados y flujo ARCO operado por el `Tenant Admin` mediante **anonimización de PII** para preservar la integridad financiera. |
-| **Infraestructura** | Despliegue en nube pública (**1 EC2 de producción en AWS con Docker + Nginx TLS + Supabase**), siguiendo el alcance depurado en [workflow_estandares.md](./workflow_estandares.md). |
+| **Infraestructura** | Despliegue en nube pública en **AWS** (cumple el Enunciado: plataforma Cloud pública): **frontend Next.js en AWS Amplify Hosting + backend NestJS en AWS App Runner (contenedor Docker) + PostgreSQL en Amazon RDS/Aurora**, siguiendo el alcance depurado en [workflow_estandares.md](./workflow_estandares.md). |
 
 ---
 
